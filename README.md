@@ -1,0 +1,33 @@
+<p align="left">
+  <img src="assets/baguet-icon-logo.png" alt="BAGUET Icon" height="36" />
+  <img src="assets/baguet-text-logo.png" alt="BAGUET" height="24" />
+</p>
+
+# BAGUET 1.0 Examples — Compute on Compressed Memory (100% Lossless, Bit-Exact)
+
+Official reproducible examples for **BAGUET 1.0** (`baguet>=1.0`), demonstrating deterministic, **100% lossless, bit-exact** AI memory and compute workflows.
+
+Every example in this repository is executed and verified end-to-end against the public `baguet` Python SDK before publication.
+
+---
+
+## Quick Setup
+
+```bash
+pip install baguet numpy
+```
+
+## Example Catalog
+
+| # | Directory | Workload & Moat | Verification |
+| :--- | :--- | :--- | :--- |
+| `[01]` | [`01-real-ai-5-act-showcase/`](./01-real-ai-5-act-showcase/) | SafeTensors selective `mmap`, 1M-scale RAG Zero-Unpack (`100% Recall@10`), 64K KV-Cache Flash-SDPA, Domain Prior, and Differential LoRA Deltas (`.bgtd`) + Ed25519 Audit (`BGTR-AUDIT-1.0`) | Bit-exact (`max_abs_error == 0.0`) |
+
+---
+
+## Official Resources
+
+- **SDK Repository:** [github.com/soilore/baguet](https://github.com/soilore/baguet)
+- **Interactive Live Space:** [huggingface.co/spaces/soilore/baguet-ai-showcase](https://huggingface.co/spaces/soilore/baguet-ai-showcase)
+- **Hugging Face Model & Artifacts:** [huggingface.co/soilore/baguet-compute-on-compressed-memory](https://huggingface.co/soilore/baguet-compute-on-compressed-memory)
+- **Website, Studio & Documentation:** [baguet.soilore.com](https://baguet.soilore.com/?utm_source=github_examples&utm_medium=organic&utm_campaign=catalog)

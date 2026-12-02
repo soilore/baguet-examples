@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.env
+*.bgt
+*.bgts
+*.bgtt
+*.bgtd
+*.bgtp
+*.bgtpr
+*.receipt.json
