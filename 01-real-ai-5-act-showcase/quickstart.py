@@ -781,7 +781,7 @@ def run_real_ai_showcase(
         print(f"[1/5] SafeTensors .bgtt + Linear verified in {act1['pack_ms']/1000:.1f}s (-{act1['bgtt_reduction_pct']:.1f}% RAM, SHA-256 Bit-Exact)")
 
     with _ProgressIndicator(
-        "[2/4] Indexing & verifying RAG vectors...",
+        "[2/5] Indexing & verifying RAG vectors...",
         total=max(1, (vectors + 9999) // 10_000),
         enabled=not as_json,
     ) as prog2:
@@ -793,10 +793,10 @@ def run_real_ai_showcase(
             on_progress=prog2.update,
         )
     if not as_json:
-        print(f"[2/4] RAG {act2['vectors']:,} Vectors indexed & verified in {act2['build_sec']:.1f}s (-{act2['ram_saved_pct']:.1f}% active RAM, -{act2['archive_saved_pct']:.1f}% archive, Recall@10 100%)")
+        print(f"[2/5] RAG {act2['vectors']:,} Vectors indexed & verified in {act2['build_sec']:.1f}s (-{act2['ram_saved_pct']:.1f}% active RAM, -{act2['archive_saved_pct']:.1f}% archive, Recall@10 100%)")
 
     with _ProgressIndicator(
-        "[3/4] Offloading KV-Cache & Flash-SDPA...",
+        "[3/5] Offloading KV-Cache & Flash-SDPA...",
         total=max(1, (kv_tokens + 1023) // 1024),
         enabled=not as_json,
     ) as prog3:
@@ -808,7 +808,7 @@ def run_real_ai_showcase(
             on_progress=prog3.update,
         )
     if not as_json:
-        print(f"[3/4] KV-Cache {act3['tokens']:,} Tokens offloaded in {act3['offload_sec']:.1f}s (-{act3['ram_saved_pct']:.1f}% RAM, Flash-SDPA {act3['flash_sdpa_1k_p50_ms']:.2f} ms)")
+        print(f"[3/5] KV-Cache {act3['tokens']:,} Tokens offloaded in {act3['offload_sec']:.1f}s (-{act3['ram_saved_pct']:.1f}% RAM, Flash-SDPA {act3['flash_sdpa_1k_p50_ms']:.2f} ms)")
 
     with _ProgressIndicator("[4/5] Training & verifying Domain Prior (.bgtpr)...", enabled=not as_json):
         act4 = run_act4_domain_prior()
