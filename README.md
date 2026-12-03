@@ -22,6 +22,7 @@ pip install baguet numpy
 | # | Directory | Workload & Moat | Verification |
 | :--- | :--- | :--- | :--- |
 | `[01]` | [`01-real-ai-6-act-showcase/`](./01-real-ai-6-act-showcase/) | SafeTensors `.bgtt` + `BaguetCompressedLinear`, 1M RAG Zero-Unpack (`100% Recall@10`), 64K KV-Cache Flash-SDPA, Domain Prior, Differential LoRA Deltas (`.bgtd`) + Ed25519 Audit (`BGTR-AUDIT-1.0`), and Multimodal Bijective Lossless Codecs (`RGB + PCM16`) | Bit-exact (`max_abs_error == 0.0`) |
+| `[02]` | [`02-long-context-kv-cache-offload/`](./02-long-context-kv-cache-offload/) | 64K-Token Long-Context KV-Cache Offloader (`>85%` RAM saved) + Online Flash-SDPA (`<1e-4` error) | Bit-exact SHA-256 restore (`max_abs_error == 0.0`) |
 
 ---
 
