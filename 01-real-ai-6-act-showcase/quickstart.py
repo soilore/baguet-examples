@@ -1,9 +1,9 @@
-"""BAGUET SDK 1.0 — Quickstart Guide & 5-Minute Real-World AI Showcase.
+"""BAGUET SDK 1.0 — Quickstart Guide & 6-Act Real-World AI Showcase.
 
 Default mode (`python examples/quickstart.py`):
     Fast lossless bit-exact compression and cryptographic receipt verification (<1s).
 
-5-Minute Real-World AI Showcase (`python examples/quickstart.py --real-ai-showcase`):
+6-Act Real-World AI Showcase (`python examples/quickstart.py --real-ai-showcase`):
     Act 1: Real Transformer checkpoint weights (.safetensors, e.g. 2.24 GB xlm-roberta-large)
            indexed into .bgtt with Zero-Copy mmap selective load & BaguetCompressedLinear.
     Act 2: 1,000,000-vector FP16 RAG index (>65% RAM saved, ms Top-K search, 100% Recall@10).
@@ -11,6 +11,7 @@ Default mode (`python examples/quickstart.py`):
     Act 4: Contextual Domain Prior (.bgtpr) for structured RAG & AI metadata feeds (>98% reduction).
     Act 5: Fine-Tuning Differential Checkpoints (.bgtd) + Progressive Tensor Streaming (.bgtp)
            + Forensic Cryptographic Receipt (BGTR-AUDIT-1.0).
+    Act 6: Multimodal Bijective Lossless Codecs (RGB Image + PCM16 Audio, bit-exact).
 
 Export self-contained Jupyter Notebook (`--export-notebook baguet_real_ai_5min.ipynb`).
 """
@@ -653,6 +654,61 @@ def run_act5_finetuning_delta(engine: Any, weights: dict[str, Any]) -> dict[str,
     }
 
 
+def run_act6_multimodal_codecs(engine: Any) -> dict[str, Any]:
+    """Act 6: Multimodal Bijective Lossless Codecs (RGB Image + PCM16 Audio)."""
+    import numpy as np
+
+    media = getattr(baguet, "media", None)
+    if media is None:
+        from baguet_sdk import media  # type: ignore[no-redef]
+
+    y, x = np.mgrid[0:256, 0:256]
+    rgb = np.stack(
+        [
+            ((x * 0.7 + y * 0.3) % 256).astype(np.uint8),
+            (128 + 60 * np.sin(x / 18.0) * np.cos(y / 18.0)).astype(np.uint8),
+            (255 - (x + y) // 2).astype(np.uint8),
+        ],
+        axis=-1,
+    )
+    pcm = (np.sin(np.linspace(0, 60 * np.pi, 16_000)) * 12_000).astype(np.int16)
+
+    t0 = time.perf_counter()
+    pkt_img, _ = media.compress_image_rgb(rgb, engine=engine)
+    rec_rgb = media.decompress_image_rgb(pkt_img, engine=engine)
+    assert np.array_equal(rgb, rec_rgb), "Act 6 RGB image restore failed bit-exact check"
+
+    pkt_aud, _ = media.compress_audio_pcm16(pcm, engine=engine)
+    rec_pcm = media.decompress_audio_pcm16(pkt_aud, engine=engine)
+    assert np.array_equal(pcm, rec_pcm), "Act 6 PCM16 audio restore failed bit-exact check"
+    encode_ms = (time.perf_counter() - t0) * 1000.0
+
+    rgb_raw = int(rgb.nbytes)
+    rgb_cmp = len(pkt_img)
+    aud_raw = int(pcm.nbytes)
+    aud_cmp = len(pkt_aud)
+    raw_bytes = rgb_raw + aud_raw
+    compressed_bytes = rgb_cmp + aud_cmp
+
+    return {
+        "raw_bytes": raw_bytes,
+        "compressed_bytes": compressed_bytes,
+        "ram_pct": round(compressed_bytes / max(1, raw_bytes) * 100.0, 2),
+        "reduction_pct": round((1.0 - compressed_bytes / max(1, raw_bytes)) * 100.0, 2),
+        "ratio_x": round(raw_bytes / max(1, compressed_bytes), 2),
+        "rgb_raw_bytes": rgb_raw,
+        "rgb_compressed_bytes": rgb_cmp,
+        "rgb_reduction_pct": round((1.0 - rgb_cmp / max(1, rgb_raw)) * 100.0, 2),
+        "rgb_ratio_x": round(rgb_raw / max(1, rgb_cmp), 2),
+        "audio_raw_bytes": aud_raw,
+        "audio_compressed_bytes": aud_cmp,
+        "audio_reduction_pct": round((1.0 - aud_cmp / max(1, aud_raw)) * 100.0, 2),
+        "audio_ratio_x": round(aud_raw / max(1, aud_cmp), 2),
+        "encode_ms": round(encode_ms, 2),
+        "sha256_bit_exact": True,
+    }
+
+
 def _fmt_mb(num_bytes: int) -> str:
     return f"{num_bytes / 1_000_000:.2f} MB"
 
@@ -663,6 +719,7 @@ def _print_executive_report(report: dict[str, Any]) -> None:
     act3 = report["act3_kv_cache_offloader"]
     act4 = report["act4_domain_prior"]
     act5 = report.get("act5_finetuning_delta")
+    act6 = report.get("act6_multimodal_codecs")
 
     total_raw = (
         act1["selected_layers_raw_bytes"]
@@ -670,6 +727,7 @@ def _print_executive_report(report: dict[str, Any]) -> None:
         + act3["raw_bytes"]
         + act4["raw_bytes"]
         + (act5["raw_bytes"] if act5 else 0)
+        + (act6["raw_bytes"] if act6 else 0)
     )
     total_active = (
         act1["bgtt_compressed_bytes"]
@@ -677,6 +735,7 @@ def _print_executive_report(report: dict[str, Any]) -> None:
         + act3["offloaded_bytes"]
         + act4["prior_bytes"]
         + (act5["delta_bytes"] if act5 else 0)
+        + (act6["compressed_bytes"] if act6 else 0)
     )
     total_saved_pct = (1.0 - total_active / max(1, total_raw)) * 100.0
     total_ratio = total_raw / max(1, total_active)
@@ -726,6 +785,17 @@ def _print_executive_report(report: dict[str, Any]) -> None:
                 "BGTR-AUDIT-1.0 OK",
             )
         )
+    if act6:
+        rows.append(
+            (
+                "6. Multimodal (RGB+PCM)",
+                f"{act6['raw_bytes']:,} B",
+                f"{act6['compressed_bytes']:,} B ({act6['ram_pct']:.2f}%)",
+                f"-{act6['reduction_pct']:.2f}% ({act6['ratio_x']:.1f}x)",
+                f"{act6['encode_ms']:.2f} ms codec",
+                "Bit-Exact 0.0",
+            )
+        )
 
     widths = [24, 11, 19, 17, 16, 17]
     sep = "+" + "+".join("-" * (w + 2) for w in widths) + "+"
@@ -761,7 +831,7 @@ def run_real_ai_showcase(
     kv_tokens: int = 65_536,
     as_json: bool = False,
 ) -> dict[str, Any]:
-    """Execute the full 4-Act 5-Minute Real-World AI Showcase and return audited telemetry."""
+    """Execute the full 6-Act Real-World AI Showcase and return audited telemetry."""
     engine = baguet.BaguetEngine()
     resolved_model = _discover_model_path(model_path)
     t_all0 = time.perf_counter()
@@ -769,19 +839,19 @@ def run_real_ai_showcase(
     if not as_json:
         banner = "=" * 123
         print(banner)
-        print("BAGUET 1.0 // 5-MINUTE REAL-WORLD AI MEMORY, RAG & DOMAIN PRIOR SHOWCASE")
+        print("BAGUET 1.0 // 6-ACT REAL-WORLD AI MEMORY, RAG, FINE-TUNING & MULTIMODAL SHOWCASE")
         print(banner)
         print(f"Platform : {platform.system()} {platform.machine()} (Python {platform.python_version()})")
         print(f"Model    : {resolved_model if resolved_model else 'Calibrated Transformer Profile'}")
 
-    with _ProgressIndicator("[1/5] Indexing SafeTensors layers & Linear...", enabled=not as_json):
+    with _ProgressIndicator("[1/6] Indexing SafeTensors layers & Linear...", enabled=not as_json):
         weights = _load_safetensors_slices(resolved_model)
         act1 = run_act1_safetensors(engine, weights)
     if not as_json:
-        print(f"[1/5] SafeTensors .bgtt + Linear verified in {act1['pack_ms']/1000:.1f}s (-{act1['bgtt_reduction_pct']:.1f}% RAM, SHA-256 Bit-Exact)")
+        print(f"[1/6] SafeTensors .bgtt + Linear verified in {act1['pack_ms']/1000:.1f}s (-{act1['bgtt_reduction_pct']:.1f}% RAM, SHA-256 Bit-Exact)")
 
     with _ProgressIndicator(
-        "[2/5] Indexing & verifying RAG vectors...",
+        "[2/6] Indexing & verifying RAG vectors...",
         total=max(1, (vectors + 9999) // 10_000),
         enabled=not as_json,
     ) as prog2:
@@ -793,10 +863,10 @@ def run_real_ai_showcase(
             on_progress=prog2.update,
         )
     if not as_json:
-        print(f"[2/5] RAG {act2['vectors']:,} Vectors indexed & verified in {act2['build_sec']:.1f}s (-{act2['ram_saved_pct']:.1f}% active RAM, -{act2['archive_saved_pct']:.1f}% archive, Recall@10 100%)")
+        print(f"[2/6] RAG {act2['vectors']:,} Vectors indexed & verified in {act2['build_sec']:.1f}s (-{act2['ram_saved_pct']:.1f}% active RAM, -{act2['archive_saved_pct']:.1f}% archive, Recall@10 100%)")
 
     with _ProgressIndicator(
-        "[3/5] Offloading KV-Cache & Flash-SDPA...",
+        "[3/6] Offloading KV-Cache & Flash-SDPA...",
         total=max(1, (kv_tokens + 1023) // 1024),
         enabled=not as_json,
     ) as prog3:
@@ -808,17 +878,22 @@ def run_real_ai_showcase(
             on_progress=prog3.update,
         )
     if not as_json:
-        print(f"[3/5] KV-Cache {act3['tokens']:,} Tokens offloaded in {act3['offload_sec']:.1f}s (-{act3['ram_saved_pct']:.1f}% RAM, Flash-SDPA {act3['flash_sdpa_1k_p50_ms']:.2f} ms)")
+        print(f"[3/6] KV-Cache {act3['tokens']:,} Tokens offloaded in {act3['offload_sec']:.1f}s (-{act3['ram_saved_pct']:.1f}% RAM, Flash-SDPA {act3['flash_sdpa_1k_p50_ms']:.2f} ms)")
 
-    with _ProgressIndicator("[4/5] Training & verifying Domain Prior (.bgtpr)...", enabled=not as_json):
+    with _ProgressIndicator("[4/6] Training & verifying Domain Prior (.bgtpr)...", enabled=not as_json):
         act4 = run_act4_domain_prior()
     if not as_json:
-        print(f"[4/5] Contextual Domain Prior (.bgtpr) verified (-{act4['prior_reduction_pct']:.2f}% RAM, {act4['extra_gain_over_standard_x']:.2f}x smaller than standard .bgt)")
+        print(f"[4/6] Contextual Domain Prior (.bgtpr) verified (-{act4['prior_reduction_pct']:.2f}% RAM, {act4['extra_gain_over_standard_x']:.2f}x smaller than standard .bgt)")
 
-    with _ProgressIndicator("[5/5] Verifying Fine-Tuning Delta (.bgtd) & Progressive (.bgtp)...", enabled=not as_json):
+    with _ProgressIndicator("[5/6] Verifying Fine-Tuning Delta (.bgtd) & Progressive (.bgtp)...", enabled=not as_json):
         act5 = run_act5_finetuning_delta(engine, weights)
     if not as_json:
-        print(f"[5/5] Fine-Tuning Delta (.bgtd) verified (-{act5['delta_reduction_pct']:.2f}% RAM, {act5['delta_vs_standalone_x']:.1f}x smaller than standalone, {act5['receipt_version']} OK)")
+        print(f"[5/6] Fine-Tuning Delta (.bgtd) verified (-{act5['delta_reduction_pct']:.2f}% RAM, {act5['delta_vs_standalone_x']:.1f}x smaller than standalone, {act5['receipt_version']} OK)")
+
+    with _ProgressIndicator("[6/6] Verifying Multimodal Lossless Codecs (RGB + PCM16)...", enabled=not as_json):
+        act6 = run_act6_multimodal_codecs(engine)
+    if not as_json:
+        print(f"[6/6] Multimodal Codecs (RGB+PCM16) verified (-{act6['reduction_pct']:.2f}% RAM, RGB -{act6['rgb_reduction_pct']:.1f}%, PCM16 -{act6['audio_reduction_pct']:.1f}%, Bit-Exact)")
 
     total_sec = round(time.perf_counter() - t_all0, 2)
     report = {
@@ -831,6 +906,7 @@ def run_real_ai_showcase(
         "act3_kv_cache_offloader": act3,
         "act4_domain_prior": act4,
         "act5_finetuning_delta": act5,
+        "act6_multimodal_codecs": act6,
     }
     if as_json:
         print(json.dumps(report, indent=2))
@@ -840,7 +916,7 @@ def run_real_ai_showcase(
 
 
 def export_notebook(out_path: str | Path) -> Path:
-    """Export a 100% self-contained Jupyter Notebook (.ipynb) covering all 4 Acts."""
+    """Export a 100% self-contained Jupyter Notebook (.ipynb) covering all 6 Acts."""
     import inspect
 
     setup_src = (
@@ -852,7 +928,7 @@ def export_notebook(out_path: str | Path) -> Path:
         "from typing import Any, Callable\n"
         "import numpy as np\n"
         "import baguet_sdk as baguet\n"
-        "from baguet_sdk import ai, core\n\n"
+        "from baguet_sdk import ai, core, media\n\n"
         "_nb_t0 = time.perf_counter()\n"
         "NUM_RAG_VECTORS = int(os.environ.get('BAGUET_NB_VECTORS', '1000000'))\n"
         "KV_TOKENS = int(os.environ.get('BAGUET_NB_KV_TOKENS', '65536'))\n"
@@ -896,6 +972,11 @@ def export_notebook(out_path: str | Path) -> Path:
         + "\nact5 = run_act5_finetuning_delta(engine, weights)\n"
         + "print(json.dumps(act5, indent=2))\n"
     )
+    act6_src = (
+        inspect.getsource(run_act6_multimodal_codecs)
+        + "\nact6 = run_act6_multimodal_codecs(engine)\n"
+        + "print(json.dumps(act6, indent=2))\n"
+    )
     summary_src = (
         "summary_report = {\n"
         "    'total_runtime_sec': round(time.perf_counter() - _nb_t0, 2),\n"
@@ -904,6 +985,7 @@ def export_notebook(out_path: str | Path) -> Path:
         "    'act3_kv_cache_offloader': act3,\n"
         "    'act4_domain_prior': act4,\n"
         "    'act5_finetuning_delta': act5,\n"
+        "    'act6_multimodal_codecs': act6,\n"
         "}\n"
         "_print_executive_report(summary_report)\n"
     )
@@ -913,9 +995,9 @@ def export_notebook(out_path: str | Path) -> Path:
             "cell_type": "markdown",
             "metadata": {},
             "source": [
-                "# Baguet 1.0 — 5-Minute Real-World AI Memory, RAG & Domain Prior Showcase\n",
+                "# Baguet 1.0 — 6-Act Real-World AI Memory, RAG, Fine-Tuning & Multimodal Showcase\n",
                 "\n",
-                "Self-contained reproducible notebook verifying **Baguet 1.0** over real Transformer weights (`xlm-roberta-large` `.safetensors` or calibrated fallback), a **1,000,000-vector FP16 RAG index** (>78%–82% RAM saved), a **64K-token KV-Cache Offloader** (>91% RAM saved), and a **Contextual Domain Prior (`.bgtpr`)** (>98% reduction).\n",
+                "Self-contained reproducible notebook verifying **Baguet 1.0** over real Transformer weights (`xlm-roberta-large` `.safetensors` or calibrated fallback), a **1,000,000-vector FP16 RAG index** (>78% RAM saved), a **64K-token KV-Cache Offloader** (>91% RAM saved), a **Contextual Domain Prior (`.bgtpr`)** (>98% reduction), **Differential LoRA Deltas (`.bgtd`) + Ed25519 Audit**, and **Multimodal Bijective Lossless Codecs (`RGB + PCM16`)**.\n",
                 "\n",
                 "- GitHub: https://github.com/soilore/baguet\n",
                 "- Documentation & Plans: https://baguet.soilore.com\n",
@@ -933,6 +1015,8 @@ def export_notebook(out_path: str | Path) -> Path:
         {"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [], "source": act4_src.splitlines(keepends=True)},
         {"cell_type": "markdown", "metadata": {}, "source": ["## Act 5 — Differential Fine-Tuning (`.bgtd`) + Progressive (`.bgtp`) + Forensic Receipt"]},
         {"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [], "source": act5_src.splitlines(keepends=True)},
+        {"cell_type": "markdown", "metadata": {}, "source": ["## Act 6 — Multimodal Bijective Lossless Codecs (`RGB Image` + `PCM16 Audio`)"]},
+        {"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [], "source": act6_src.splitlines(keepends=True)},
         {"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [], "source": summary_src.splitlines(keepends=True)},
     ]
     notebook = {
@@ -951,12 +1035,12 @@ def export_notebook(out_path: str | Path) -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="BAGUET SDK 1.0 Quickstart & 5-Minute Real-World AI Showcase"
+        description="BAGUET SDK 1.0 Quickstart & 6-Act Real-World AI Showcase"
     )
     parser.add_argument(
         "--real-ai-showcase",
         action="store_true",
-        help="Run the 4-Act real SafeTensors + 1M RAG + 64K KV-Cache + Domain Prior showcase.",
+        help="Run the 6-Act real SafeTensors + 1M RAG + 64K KV-Cache + Domain Prior + LoRA Delta + Multimodal showcase.",
     )
     parser.add_argument(
         "--model-path",

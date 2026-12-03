@@ -21,7 +21,7 @@ pip install baguet numpy
 
 | # | Directory | Workload & Moat | Verification |
 | :--- | :--- | :--- | :--- |
-| `[01]` | [`01-real-ai-5-act-showcase/`](./01-real-ai-5-act-showcase/) | SafeTensors selective `mmap`, 1M-scale RAG Zero-Unpack (`100% Recall@10`), 64K KV-Cache Flash-SDPA, Domain Prior, and Differential LoRA Deltas (`.bgtd`) + Ed25519 Audit (`BGTR-AUDIT-1.0`) | Bit-exact (`max_abs_error == 0.0`) |
+| `[01]` | [`01-real-ai-6-act-showcase/`](./01-real-ai-6-act-showcase/) | SafeTensors `.bgtt` + `BaguetCompressedLinear`, 1M RAG Zero-Unpack (`100% Recall@10`), 64K KV-Cache Flash-SDPA, Domain Prior, Differential LoRA Deltas (`.bgtd`) + Ed25519 Audit (`BGTR-AUDIT-1.0`), and Multimodal Bijective Lossless Codecs (`RGB + PCM16`) | Bit-exact (`max_abs_error == 0.0`) |
 
 ---
 
@@ -30,4 +30,5 @@ pip install baguet numpy
 - **SDK Repository:** [github.com/soilore/baguet](https://github.com/soilore/baguet)
 - **Interactive Live Space:** [huggingface.co/spaces/soilore/baguet-ai-showcase](https://huggingface.co/spaces/soilore/baguet-ai-showcase)
 - **Hugging Face Model & Artifacts:** [huggingface.co/soilore/baguet-compute-on-compressed-memory](https://huggingface.co/soilore/baguet-compute-on-compressed-memory)
+- **Kaggle Dataset & Notebook:** [kaggle.com/datasets/soiloretech/baguet-compute-on-compressed-memory](https://www.kaggle.com/datasets/soiloretech/baguet-compute-on-compressed-memory)
 - **Website, Studio & Documentation:** [baguet.soilore.com](https://baguet.soilore.com/?utm_source=github_examples&utm_medium=organic&utm_campaign=catalog)
