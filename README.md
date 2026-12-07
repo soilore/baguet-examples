@@ -1,6 +1,5 @@
-<p align="left">
-  <img src="assets/baguet-icon-logo.png" alt="BAGUET Icon" height="36" />
-  <img src="assets/baguet-text-logo.png" alt="BAGUET" height="24" />
+<p align="center">
+  <img src="assets/baguet-examples-banner.png" alt="BAGUET EXAMPLES" width="100%" />
 </p>
 
 # BAGUET 1.0 Examples — Compute on Compressed Memory (100% Lossless, Bit-Exact)
