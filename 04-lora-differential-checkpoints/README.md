@@ -22,6 +22,6 @@ python lora_delta_demo.py --dim 1024 --sparsity 0.02 --runs 3
 
 ## Related Resources
 
-- **Interactive Kaggle Notebook:** [baguet-1-0-lora-differential-checkpoints](https://www.kaggle.com/code/soiloretech/baguet-1-0-lora-differential-checkpoints)
+- **Interactive Kaggle Notebook:** [baguet-1-0-lora-differential-checkpoints-bgtd](https://www.kaggle.com/code/soiloretech/baguet-1-0-lora-differential-checkpoints-bgtd)
 - **Live Hugging Face Space:** [soilore/baguet-ai-showcase](https://huggingface.co/spaces/soilore/baguet-ai-showcase)
 - **Technical Guide:** [baguet.soilore.com/legal/guide](https://baguet.soilore.com/legal/guide?utm_source=github_examples&utm_medium=organic&utm_campaign=moat_ft&utm_content=ex-04)
